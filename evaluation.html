@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>User Evaluation Form | HCDC Illumination Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="evaluation.css">
+  <script type="module" src="js/core/clickSound.js"></script>
+</head>
+<body class="evaluation-page">
+
+  <main class="ev-shell">
+
+    <header class="ev-header">
+      <a class="ev-back" href="dashboard.html">&larr; Dashboard</a>
+      <img src="assets/hcdc-logo.png" class="ev-logo" alt="Holy Cross of Davao College">
+      <div class="ev-title">
+        <h1>Illumination Portal (ReEd101) &mdash; User Evaluation Form</h1>
+        <p>Holy Cross of Davao College &middot; Catechetical Studies Office</p>
+      </div>
+    </header>
+
+    <div class="ev-progress" id="evProgress" hidden></div>
+
+    <div id="evRoot"><p class="ev-loading" role="status">Loading the form&hellip;</p></div>
+
+    <p class="ev-status" id="evStatus" role="status"></p>
+
+    <noscript><p class="ev-loading">This form needs JavaScript. Please turn it on in your browser, then reload the page.</p></noscript>
+
+  </main>
+
+  <script type="module" src="js/evaluation/evaluation.js" onerror="document.getElementById('evRoot').innerHTML='&lt;p class=&quot;ev-loading&quot; role=&quot;alert&quot;&gt;The form could not be loaded. Check your connection, then reload the page.&lt;/p&gt;'"></script>
+
+</body>
+</html>

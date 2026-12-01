@@ -1,0 +1,133 @@
+/* ============================================
+   USER EVALUATION FORM (evaluation.html only).
+   Uses the season pages' night-blue, teal and gold. Own .ev-* classes;
+   every button restates its :hover, since style.css's global
+   button:hover outranks a plain class selector.
+   ============================================ */
+
+body.evaluation-page { min-height: 100vh; padding: 40px 20px 60px; box-sizing: border-box; color: #D7E3F0; background: #0A0F22 radial-gradient(circle at top, #1D2233, #0A0F22) no-repeat; }
+.ev-shell { max-width: 900px; margin: 0 auto; padding: 28px 32px 32px; box-sizing: border-box; border-radius: 24px; border: 1px solid rgba(86,178,187,.35); background: radial-gradient(ellipse at top, rgba(86,178,187,.14), transparent 60%), linear-gradient(180deg, #1D2233, #0A0F22); box-shadow: 0 20px 60px rgba(0,0,0,.5), inset 0 0 70px rgba(0,0,0,.3); overflow-wrap: break-word; }
+.ev-shell [hidden] { display: none; }
+.ev-shell :focus-visible { outline: 3px solid #FBBF24; outline-offset: 3px; }
+.ev-shell h2:focus, .ev-summary:focus { outline: none; }
+
+/* ---------- header ---------- */
+.ev-header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+.ev-back { padding: 11px 18px; border: 1.5px solid rgba(127,212,220,.5); border-radius: 10px; color: #D7E3F0; font: 600 13px 'Cinzel', serif; text-decoration: none; }
+.ev-back:hover { color: #9FDDE3; border-color: #56B2BB; background: rgba(86,178,187,.1); }
+.ev-logo { width: 54px; height: 54px; object-fit: contain; }
+.ev-title { flex: 1 1 320px; min-width: 0; }
+.ev-title h1 { margin: 0 0 4px; font: 700 23px/1.3 'Cinzel', Georgia, serif; color: #D8FBFF; text-shadow: 0 0 10px rgba(86,178,187,.35); }
+.ev-title p { margin: 0; font-size: 13px; color: #9FDDE3; }
+
+/* ---------- progress ---------- */
+.ev-progress { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid rgba(86,178,187,.3); }
+.ev-progress-text { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; font-size: 13.5px; color: #B7C3D9; }
+.ev-bar { height: 10px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.1); }
+.ev-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #56B2BB, #FBBF24); transition: width .25s ease; }
+.ev-steps ol { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.ev-steps .ev-step, .ev-steps .ev-step:hover { width: 44px; height: 44px; margin: 0; padding: 0; border: 1.5px solid rgba(127,212,220,.55); border-radius: 50%; background: rgba(255,255,255,.05); color: #D7E3F0; font: 700 14px 'Cinzel', serif; cursor: pointer; }
+.ev-steps .ev-step:hover { background: rgba(86,178,187,.25); }
+.ev-steps .ev-step.is-complete { color: #9FDDE3; border-color: #56B2BB; }
+.ev-steps .ev-step[aria-current] { background: #FBBF24; border-color: #FBBF24; color: #1D2233; }
+.ev-steps .ev-step:disabled { opacity: .45; cursor: not-allowed; background: rgba(255,255,255,.05); }
+
+/* ---------- content ---------- */
+.ev-heading { margin-bottom: 18px; }
+.ev-heading h2, .ev-end h2 { margin: 0 0 6px; font: 700 21px/1.3 'Cinzel', Georgia, serif; color: #FFD98A; }
+.ev-heading p { margin: 0; font-size: 15px; line-height: 1.5; color: #B7C3D9; }
+.ev-panel, .ev-question { margin: 0 0 16px; padding: 18px 20px; box-sizing: border-box; min-width: 0; border: 1px solid rgba(127,212,220,.25); border-radius: 16px; background: rgba(10,15,34,.55); }
+.ev-panel p, .ev-list { margin: 0 0 12px; font-size: 15px; line-height: 1.6; }
+.ev-panel h3 { margin: 0 0 14px; font: 700 16px 'Cinzel', Georgia, serif; color: #9FDDE3; }
+.ev-list { padding-left: 20px; margin-bottom: 0; }
+.ev-list li + li { margin-top: 6px; }
+.ev-question legend { float: left; width: 100%; padding: 0; margin: 0 0 14px; font-size: 16px; font-weight: 600; line-height: 1.5; color: #F1F7FB; }
+.ev-num { color: #FFD98A; }
+.ev-question.has-error { border-color: #FF9C9C; box-shadow: 0 0 0 1px #FF9C9C; }
+.ev-error { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: #FFB3B3; }
+
+.ev-choices { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.ev-choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 10px 6px; box-sizing: border-box; border: 1.5px solid rgba(127,212,220,.35); border-radius: 12px; background: rgba(255,255,255,.04); text-align: center; cursor: pointer; }
+.ev-choice:hover { border-color: #7FD4DC; background: rgba(86,178,187,.14); }
+.ev-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ev-mark { font: 700 17px 'Cinzel', serif; color: #9FDDE3; }
+.ev-label { font-size: 13px; line-height: 1.3; color: #D7E3F0; }
+.ev-choice:has(input:checked) { border-color: #FBBF24; background: rgba(251,191,36,.2); box-shadow: 0 0 0 1px #FBBF24; }
+.ev-choice input:checked ~ .ev-mark { color: #FFD98A; }
+.ev-choice input:checked ~ .ev-mark::before { content: '✓ '; font-family: 'Segoe UI', sans-serif; }
+.ev-choice input:checked ~ .ev-label { color: #fff; font-weight: 700; }
+.ev-choice input:focus-visible { opacity: 1; appearance: none; -webkit-appearance: none; background: none; border: 0; border-radius: 11px; outline: 3px solid #FBBF24; outline-offset: 2px; }
+.ev-choice.is-na { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 10px; border-style: dashed; }
+.is-na .ev-mark { font-size: 14px; }
+
+.ev-field { display: block; }
+.ev-field + .ev-field { margin-top: 16px; }
+.ev-field label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 600; line-height: 1.45; color: #F1F7FB; }
+.ev-field select, .ev-field textarea { display: block; width: 100%; min-height: 46px; margin: 0; padding: 11px 13px; box-sizing: border-box; border: 1.5px solid rgba(127,212,220,.55); border-radius: 10px; background: #0D1226; color: #F1F7FB; font: 16px/1.5 'Segoe UI', sans-serif; }
+.ev-field textarea { min-height: 110px; resize: vertical; }
+.ev-count { margin: 6px 0 0; font-size: 13px; text-align: right; color: #B7C3D9; }
+
+.ev-summary { margin: 0 0 18px; padding: 14px 18px; border: 1.5px solid #FF9C9C; border-radius: 12px; background: rgba(200,60,60,.16); color: #FFE0E0; font-size: 15px; }
+.ev-summary p { margin: 0 0 6px; font-weight: 700; }
+.ev-summary ul { margin: 0; padding-left: 20px; }
+.ev-summary a { display: inline-block; padding: 4px 0; color: #FFD0D0; }
+.ev-fail p { margin: 0 0 14px; padding: 14px 18px; border: 1.5px solid #FF9C9C; border-radius: 12px; background: rgba(200,60,60,.16); color: #FFE0E0; font-size: 15px; line-height: 1.5; }
+
+/* ---------- review ---------- */
+.ev-review-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.ev-review-head h3 { margin: 0; }
+.ev-shell .ev-link, .ev-shell .ev-link:hover { flex: none; min-height: 44px; margin: 0; padding: 8px 18px; border: 1.5px solid rgba(127,212,220,.55); border-radius: 10px; background: transparent; color: #9FDDE3; font: 600 14px 'Segoe UI', sans-serif; cursor: pointer; }
+.ev-shell .ev-link:hover { background: rgba(86,178,187,.18); }
+.ev-shell .ev-link:disabled { opacity: .5; cursor: not-allowed; }
+.ev-review { margin: 0; }
+.ev-review > div { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4px 18px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.1); font-size: 14.5px; line-height: 1.5; }
+.ev-review dt { color: #B7C3D9; }
+.ev-review dd { margin: 0; font-weight: 600; color: #F1F7FB; white-space: pre-wrap; }
+.ev-review dd.is-blank { font-weight: 400; font-style: italic; color: #B7C3D9; }
+
+/* ---------- buttons and end screens ---------- */
+.ev-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.ev-shell .ev-btn, .ev-shell .ev-btn:hover { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; margin: 0; padding: 12px 26px; box-sizing: border-box; border: 1.5px solid transparent; border-radius: 12px; font: 700 15px 'Cinzel', Georgia, serif; text-decoration: none; cursor: pointer; transition: background .2s ease; }
+.ev-shell .ev-btn-main { background: #FBBF24; color: #1D2233; }
+.ev-shell .ev-btn-main:hover { background: #FFD45A; color: #1D2233; }
+.ev-shell .ev-btn-quiet { background: transparent; border-color: rgba(127,212,220,.55); color: #D7E3F0; }
+.ev-shell .ev-btn-quiet:hover { background: rgba(86,178,187,.16); border-color: #7FD4DC; color: #fff; }
+.ev-shell .ev-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ev-shell .ev-btn.is-busy { opacity: .75; cursor: progress; }
+.ev-loading { padding: 40px 10px; text-align: center; color: #B7C3D9; }
+.ev-status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ev-end { text-align: center; padding: 36px 24px; }
+.ev-end p { max-width: 520px; margin: 8px auto 14px; }
+.ev-end .ev-actions { justify-content: center; margin-top: 22px; }
+.ev-end-icon { font-size: 46px; line-height: 1; margin-bottom: 14px; }
+
+/* ---------- consent ---------- */
+.ev-panel p + h3 { margin-top: 20px; }
+.ev-check { display: flex; align-items: flex-start; gap: 12px; clear: both; min-height: 44px; padding: 8px 4px; box-sizing: border-box; font-size: 15.5px; line-height: 1.5; color: #F1F7FB; cursor: pointer; }
+.ev-check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #FBBF24; cursor: pointer; }
+.ev-decline { margin: 0 0 16px; }
+
+@media (max-width: 640px) {
+  body.evaluation-page { padding: 10px 8px 30px; }
+  .ev-shell { padding: 18px 14px 22px; border-radius: 18px; }
+  .ev-header { gap: 12px; }
+  .ev-logo { width: 42px; height: 42px; }
+  .ev-title { flex-basis: 100%; }
+  .ev-title h1 { font-size: 19px; }
+  .ev-panel, .ev-question { padding: 15px 14px; }
+  /* One answer per line: easy to tap, and no squeezed labels. */
+  .ev-choices { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .ev-choice, .ev-choice.is-na { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 8px 14px; text-align: left; }
+  .ev-choice .ev-mark { flex: none; min-width: 38px; }
+  .ev-label { font-size: 14.5px; }
+  .ev-steps ol { justify-content: center; }
+  .ev-review > div,   .ev-actions { flex-direction: column-reverse; }
+  .ev-shell .ev-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-bar i, .ev-shell .ev-btn { transition: none; }
+}
+@media (forced-colors: active) {
+  .ev-choice:has(input:checked) { outline: 3px solid Highlight; }
+}

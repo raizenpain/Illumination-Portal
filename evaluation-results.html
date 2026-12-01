@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Evaluation Results | HCDC Illumination Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="evaluation-results.css">
+</head>
+<body class="evaluation-results-page">
+
+  <main class="er-shell">
+
+    <header class="er-header">
+      <a class="er-btn" href="teacher.html">&larr; Dungeon Master</a>
+      <img src="assets/hcdc-logo.png" class="er-logo" alt="Holy Cross of Davao College">
+      <div class="er-title">
+        <h1>Evaluation Results</h1>
+        <p>Illumination Portal (ReEd101) &middot; User Evaluation Form</p>
+      </div>
+    </header>
+
+    <div id="erRoot"><p class="er-loading" role="status">Loading&hellip;</p></div>
+
+    <noscript><p class="er-loading">This page needs JavaScript.</p></noscript>
+
+    <div class="er-tip" id="erTip" role="tooltip" hidden></div>
+
+  </main>
+
+  <script type="module" src="js/evaluation/evaluationAdmin.js" onerror="document.getElementById('erRoot').textContent='The page could not be loaded. Check your connection, then reload.'"></script>
+
+</body>
+</html>

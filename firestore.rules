@@ -744,6 +744,128 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ============================================
+    // USER EVALUATION (evaluation.html, evaluationSubmit.js) -- one
+    // submission per HCDC account, with nothing in the answers that says
+    // who wrote them. A submission is one transaction of three writes,
+    // and each is only allowed together with the other two:
+    //
+    //   evaluationReceipts/{uid}_v1   this account has answered. Holds no
+    //                                 answers, no name and no time.
+    //   evaluationMeta/v1             { count }: exactly one more than before
+    //   evaluationResponses/{count}   the answers, numbered by that count
+    //
+    // Numbering is what makes "one" enforceable without storing a link
+    // from a response to its account: a transaction that tries to add two
+    // responses would need two numbers, and count only moves by one.
+    // Nothing is ever changed or deleted from the app. Keep the ids and
+    // EVALUATION_CLOSES_AT in sync with js/evaluation/. If FORM_VERSION
+    // is raised, add a matching set of rules here.
+    // ============================================
+    function evaluationRespondent() {
+      return request.auth != null &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email.matches('.*@hcdc[.]edu[.]ph$');
+    }
+
+    function evaluationReader() {
+      return isAdmin() && request.auth.token.email_verified == true;
+    }
+
+    // Closes with the portal: 2026-12-21 00:00 Philippine time.
+    function evaluationOpen() {
+      return request.time < timestamp.value(1797782400000);
+    }
+
+    function isEvaluationSubmission() {
+      let meta = /databases/$(database)/documents/evaluationMeta/v1;
+      let receipt = /databases/$(database)/documents/evaluationReceipts/$(request.auth.uid + '_v1');
+      let before = exists(meta) ? get(meta).data.count : 0;
+      let after = getAfter(meta).data.count;
+      return evaluationRespondent() && evaluationOpen() &&
+             after == before + 1 &&
+             !exists(receipt) && existsAfter(receipt) &&
+             existsAfter(/databases/$(database)/documents/evaluationResponses/$(string(after)));
+    }
+
+    // Every rating is 1-5, or null for "Not Applicable" where the form
+    // offers it. values() is checked as a whole, so no rating can hold
+    // anything else.
+    function validEvaluationRatings(r) {
+      return r is map && r.size() == 60 &&
+             r.keys().hasAll([
+               'us_find', 'us_next', 'us_tour', 'us_done', 'us_chapters', 'us_instructions', 'us_return',
+               'gd_puzzles', 'gd_chapters', 'gd_difficulty', 'gd_sanctuarium', 'gd_sidequests', 'gd_tickets',
+               'gd_rank', 'gd_crafting', 'gd_waiting', 'gd_theme',
+               'ed_match', 'ed_lessons', 'ed_quizzes', 'ed_retry', 'ed_journal', 'ed_ownwords', 'ed_bible', 'ed_chat',
+               'pd_self', 'pd_discipline', 'pd_persevere',
+               'fd_understand', 'fd_stronger', 'fd_live',
+               'rg_closer', 'rg_pray', 'rg_trust',
+               'bh_dignity', 'bh_compassion', 'bh_freedom',
+               'em_discern', 'em_others', 'em_act',
+               'hf_mind', 'hf_emotions', 'hf_relate', 'hf_serve', 'hf_whole', 'hf_purpose',
+               'tp_signin', 'tp_speed', 'tp_errors', 'tp_saved', 'tp_screen', 'tp_text', 'tp_buttons', 'tp_controls', 'tp_motion',
+               'st_overall', 'st_expect', 'st_time', 'st_again', 'st_recommend'
+             ]) &&
+             r.values().hasOnly([1, 2, 3, 4, 5, null]) &&
+             !([r.us_find, r.us_next, r.us_instructions, r.us_return, r.gd_theme,
+                r.tp_speed, r.tp_errors, r.tp_screen, r.tp_text, r.tp_buttons,
+                r.st_overall, r.st_expect, r.st_time, r.st_again, r.st_recommend].hasAny([null]));
+    }
+
+    function validEvaluationBackground(b) {
+      return b is map && b.keys().hasOnly(['device', 'category', 'gameExperience']) &&
+             b.get('device', 'other') in ['android_phone', 'iphone', 'tablet', 'laptop', 'desktop', 'other'] &&
+             b.get('category', 'other') in ['student_reed101', 'student_reed203', 'student_other', 'faculty', 'it_evaluator', 'other'] &&
+             b.get('gameExperience', 'never') in ['never', 'rarely', 'monthly', 'weekly', 'daily'];
+    }
+
+    function validEvaluationComment(f, key) {
+      return !(key in f) || (f[key] is string && f[key].size() >= 1 && f[key].size() <= 1000);
+    }
+
+    function validEvaluationFeedback(f) {
+      return f is map && f.keys().hasOnly(['fb_helpful', 'fb_difficult', 'fb_technical', 'fb_change', 'fb_life', 'fb_other']) &&
+             validEvaluationComment(f, 'fb_helpful') && validEvaluationComment(f, 'fb_difficult') &&
+             validEvaluationComment(f, 'fb_technical') && validEvaluationComment(f, 'fb_change') &&
+             validEvaluationComment(f, 'fb_life') && validEvaluationComment(f, 'fb_other');
+    }
+
+    match /evaluationResponses/{number} {
+      allow read: if evaluationReader();
+      allow create: if isEvaluationSubmission() &&
+                       number == string(getAfter(/databases/$(database)/documents/evaluationMeta/v1).data.count) &&
+                       request.resource.data.keys().hasOnly(['formVersion', 'consentVersion', 'day', 'background', 'ratings', 'feedback']) &&
+                       request.resource.data.formVersion == 1 &&
+                       request.resource.data.consentVersion == 1 &&
+                       request.resource.data.day == giftDayNow() &&
+                       validEvaluationBackground(request.resource.data.background) &&
+                       validEvaluationRatings(request.resource.data.ratings) &&
+                       validEvaluationFeedback(request.resource.data.feedback);
+      allow update, delete: if false;
+    }
+
+    match /evaluationReceipts/{receiptId} {
+      // Only your own, one at a time: nobody can list who has answered.
+      allow get: if evaluationRespondent() && receiptId == request.auth.uid + '_v1';
+      allow list: if false;
+      allow create: if receiptId == request.auth.uid + '_v1' &&
+                       request.resource.data.keys().hasOnly(['submitted']) &&
+                       request.resource.data.submitted == true &&
+                       isEvaluationSubmission();
+      allow update, delete: if false;
+    }
+
+    match /evaluationMeta/{metaId} {
+      allow get: if evaluationRespondent() && metaId == 'v1';
+      allow list: if false;
+      allow create, update: if metaId == 'v1' &&
+                               request.resource.data.keys().hasOnly(['count']) &&
+                               request.resource.data.count is int &&
+                               isEvaluationSubmission();
+      allow delete: if false;
+    }
+
     // Everything else — denied by default
     match /{document=**} {
       allow read, write: if false;

@@ -330,6 +330,8 @@
 
   <footer class="dashboard-footer">
     <p><button type="button" class="patch-notes-link" id="patchNotesLink">📜 Patch Notes</button></p>
+    <!-- Teachers only until Jornie opens the evaluation to students. -->
+    <p id="evaluationLinkRow" hidden><a class="patch-notes-link" style="display:inline-block;text-decoration:none" href="evaluation.html">📋 Evaluation Form</a></p>
     <p>© 2026 Holy Cross of Davao College. All Rights Reserved.</p>
     <p class="dashboard-footer-credits">
       Game concept inspired by Dota 2, © Valve Corporation. Artifact and Side Quest treasure icons © Valve Corporation.
@@ -489,6 +491,7 @@ document.getElementById('patchNotesLink')?.addEventListener('click', () => showP
 
 const { email, name } = requireLogin();
 const isSeasonPreviewAdmin = ADMIN_EMAILS.includes(email);
+document.getElementById('evaluationLinkRow').hidden = !isSeasonPreviewAdmin;
 
 // login.html sends an admin straight to teacher.html on sign-in, but
 // an admin can still end up here (previewing the dashboard as a

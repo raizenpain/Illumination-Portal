@@ -135,6 +135,78 @@ service cloud.firestore {
              ]);
     }
 
+    // Rewrites are asked for on the teacher's side. A student may only
+    // touch revisionRequests while one is open, and never add an entry --
+    // otherwise they could lift finishedWorkSealed() on their own record.
+    function revisionsOnlyAnswered() {
+      let before = resource.data.get('revisionRequests', {});
+      let change = request.resource.data.get('revisionRequests', {}).diff(before);
+      return change.affectedKeys().size() == 0 ||
+             (before.values().hasAny([true]) && change.addedKeys().size() == 0);
+    }
+
+    // ---- The 7-day wait before the Final Exam, and the forge ----
+    // (Jornie, 2026-12-01: two students reached the exam without it.)
+    // The start times are ISO strings written by the student's device, so
+    // a new one may not be back-dated (an hour is allowed for slow clocks),
+    // and 5 minutes are allowed at the end for fast ones.
+
+    function isoTime(s) {
+      let p = s.split('[-T:.Z]');
+      return timestamp.date(int(p[0]), int(p[1]), int(p[2])) + duration.time(int(p[3]), int(p[4]), int(p[5]), 0);
+    }
+
+    function notBackdated(s) {
+      return s is string && isoTime(s) >= request.time - duration.value(1, 'h');
+    }
+
+    // Keep the 7 in sync with COUNTDOWN_DAYS in legendaryCountdown.js.
+    function countdownServed() {
+      return 'legendaryCountdownStartedAt' in resource.data &&
+             request.time >= isoTime(resource.data.legendaryCountdownStartedAt) + duration.value(7, 'd') - duration.value(5, 'm');
+    }
+
+    // Keep the 3 and the 7 in sync with forgeMsFor() in legendaryForge.js:
+    // a forge started without the countdown burns 7 days longer.
+    function forgeFinished() {
+      return 'legendaryForgeStartedAt' in resource.data &&
+             request.time >= isoTime(resource.data.legendaryForgeStartedAt)
+               + duration.value('legendaryCountdownStartedAt' in resource.data ? 3 : 10, 'd') - duration.value(5, 'm');
+    }
+
+    // The start times: set once, not back-dated, and no countdown can be
+    // added after the forge to shorten it.
+    function waitsStartHonestly() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return (!('legendaryCountdownStartedAt' in changed) ||
+              (!('legendaryCountdownStartedAt' in resource.data) && !('legendaryForgeStartedAt' in resource.data) &&
+               notBackdated(request.resource.data.legendaryCountdownStartedAt))) &&
+             (!('legendaryForgeStartedAt' in changed) || notBackdated(request.resource.data.legendaryForgeStartedAt));
+    }
+
+    // Exam answers and the Final reflection need the countdown served.
+    // (The node ids are the last Final chapter's, in seasonContent.js.)
+    function examAfterCountdown() {
+      return (!('apostleUnlocked' in request.resource.data.diff(resource.data).affectedKeys()) &&
+              !request.resource.data.get('completedNodes', {}).diff(resource.data.get('completedNodes', {})).affectedKeys()
+                .hasAny(['fn11_n1', 'fn11_n2', 'fn11_n3', 'fn11_n4', 'fn11_n5'])) ||
+             countdownServed();
+    }
+
+    function legendariesIn(data) {
+      return data.get('ownedArtifacts', []).toSet().intersection([
+        'helm_of_the_undying', 'stygian_desolator', 'divine_regalia',
+        'fallen_sky', 'unrelenting_eye', 'book_of_the_dead'
+      ].toSet());
+    }
+
+    // Claiming a Legendary needs its forge finished.
+    function claimAfterForge() {
+      return (!('legendaryForgeSeen' in request.resource.data.diff(resource.data).affectedKeys()) &&
+              legendariesIn(request.resource.data).difference(legendariesIn(resource.data)).size() == 0) ||
+             forgeFinished();
+    }
+
     // Opening a certificate for the first time saves its verification
     // code and issue date (season-completion.js, completion.js) -- the
     // one write still allowed after the close.
@@ -302,6 +374,10 @@ service cloud.firestore {
                          atMostOneLegendary() &&
                          forgeNeverRestarted() &&
                          finishedWorkSealed() &&
+                         revisionsOnlyAnswered() &&
+                         waitsStartHonestly() &&
+                         examAfterCountdown() &&
+                         claimAfterForge() &&
                          // On cooldown: the record is frozen until it
                          // runs out or a teacher lifts it.
                          !onCooldown(resource.data) &&

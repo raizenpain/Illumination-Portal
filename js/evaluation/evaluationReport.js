@@ -215,7 +215,14 @@ export function buildReport(rows, { sample = false, filterText = '' } = {}) {
   list([...focus.slice(0, 5).map((s) => `To ${concerns.length ? 'address' : 'keep improving'} ${s.title}, starting with the lowest-rated statement: ${quote(s.items.filter((q) => q.n).sort((a, b) => a.mean - b.mean)[0])}.`), byMean.length ? `To preserve what respondents value most: ${named(byMean[0])}.` : null, 'To keep formation as the portal’s primary purpose when adding or changing features.', 'To evaluate again after the changes, with the same form, and compare.'].filter(Boolean));
 
   h1('7. Recommendations');
-  list([...focus.map((s) => `${s.title}: ${ACTIONS[s.id]}`), ...(common.length ? [`Comments: review what respondents said about ${join(common.slice(0, 3).map((t) => t.label.toLowerCase()))}.`] : []), 'Further research: use a larger and more varied group, interviews, and a measure before and after use of the portal.']);
+  // Formation is the portal's aim, so its weakest dimension always gets a
+  // recommendation; so do weak statements inside dimensions that did well.
+  const weakest = formationSections.filter((s) => s.n && !focus.includes(s)).sort((a, b) => a.mean - b.mean)[0];
+  const weakItems = rankable.filter((q) => Number(q.mean.toFixed(2)) < 3.41 && !focus.includes(q.section)).sort((a, b) => a.mean - b.mean).slice(0, 5);
+  list([...focus.map((s) => `${s.title}: ${ACTIONS[s.id]}`),
+    ...(weakest ? [`Formation, starting with ${named(weakest)}, the lowest of its dimensions${focus.some((s) => FORMATION.includes(s.id)) ? ' not already named' : ''}: ${ACTIONS[weakest.id]}`] : []),
+    ...weakItems.map((q) => `Look into ${quote(q)} in ${q.section.title}, which fell below “Agree” although its dimension did not.`),
+    ...(common.length ? [`Comments: review what respondents said about ${join(common.slice(0, 3).map((t) => t.label.toLowerCase()))}.`] : []), 'Further research: use a larger and more varied group, interviews, and a measure before and after use of the portal.']);
 
   h1('8. Limitations');
   list(['The answers are self-reports. They show what respondents say, not measured growth, and cannot show that the portal caused any change.', 'Respondents chose to answer and may differ from those who did not. Students were evaluating their own teachers’ portal, which may have made some answers more favourable.', 'Students received a small in-portal reward for submitting, whatever they answered, which may have affected who took part and how carefully they answered.', 'All statements are worded positively, so some respondents may have tended to agree.', ...(early ? [`With ${people(n)}, averages and relationships can change greatly with a few more answers.`] : []), 'Several relationships were examined at once, so some may appear clear by chance.', 'Interpretations here follow fixed rules and were generated automatically; the researcher is responsible for checking them.']);

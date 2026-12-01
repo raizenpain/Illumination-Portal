@@ -45,6 +45,22 @@ const CSS = `
 .evp-card .evp-later:hover { background: rgba(86,178,187,.18); }
 .evp-card .evp-btn:focus-visible { outline: 3px solid #7FD4DC; outline-offset: 2px; }
 @media (max-width: 480px) { .evp-scroll { padding: 20px 18px 6px; } .evp-foot { padding: 10px 18px 16px; } .evp-card h2 { font-size: 23px; } .evp-icon { font-size: 40px; } .evp-reward strong { font-size: 21px; } .evp-reward .evp-shards { font-size: 17px; } }
+/* A phone held sideways: buttons side by side, so the reward stays in view. */
+@media (max-height: 480px) {
+  .evp-card { width: min(640px, 100%); }
+  .evp-scroll { padding: 14px 20px 4px; }
+  .evp-icon, .evp-kicker { display: none; }
+  .evp-card h2 { margin-bottom: 6px; font-size: 20px; }
+  .evp-text { margin-bottom: 8px; font-size: 14px; line-height: 1.45; }
+  .evp-reward { margin-bottom: 8px; padding: 8px 12px; }
+  .evp-reward strong { font-size: 18px; }
+  .evp-reward .evp-shards { margin-top: 2px; font-size: 16px; }
+  .evp-reward .evp-plus { margin-top: 4px; padding-top: 4px; }
+  .evp-foot { flex-direction: row; padding: 8px 20px 12px; }
+  .evp-card .evp-btn, .evp-card .evp-btn:hover, .evp-card .evp-later, .evp-card .evp-later:hover { min-height: 44px; padding: 6px 10px; font-size: 14px; }
+}
+/* Very short (a browser zoomed far in): the whole card scrolls. */
+@media (max-height: 300px) { .evp-card { display: block; overflow-y: auto; } .evp-scroll { overflow: visible; } }
 @media (prefers-reduced-motion: reduce) { .evp-overlay, .evp-card, .evp-reward { animation: none; } }
 `;
 

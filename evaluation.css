@@ -47,12 +47,13 @@ body.evaluation-page { min-height: 100vh; padding: 40px 20px 60px; box-sizing: b
 .ev-error { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: #FFB3B3; }
 
 .ev-choices { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.ev-choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 10px 6px; box-sizing: border-box; border: 1.5px solid rgba(127,212,220,.35); border-radius: 12px; background: rgba(255,255,255,.04); text-align: center; cursor: pointer; }
+.ev-choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 10px 6px; box-sizing: border-box; border: 1.5px solid rgba(127,212,220,.35); border-radius: 12px; background: rgba(255,255,255,.04); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ev-choice:hover { border-color: #7FD4DC; background: rgba(86,178,187,.14); }
-.ev-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ev-choice input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .ev-mark { font: 700 17px 'Cinzel', serif; color: #9FDDE3; }
 .ev-label { font-size: 13px; line-height: 1.3; color: #D7E3F0; }
-.ev-choice:has(input:checked) { border-color: #FBBF24; background: rgba(251,191,36,.2); box-shadow: 0 0 0 1px #FBBF24; }
+/* A class set by evaluation.js, not :has(): older phones don't know :has(). */
+.ev-choice.is-picked { border-color: #FBBF24; background: rgba(251,191,36,.2); box-shadow: 0 0 0 1px #FBBF24; }
 .ev-choice input:checked ~ .ev-mark { color: #FFD98A; }
 .ev-choice input:checked ~ .ev-mark::before { content: '✓ '; font-family: 'Segoe UI', sans-serif; }
 .ev-choice input:checked ~ .ev-label { color: #fff; font-weight: 700; }
@@ -69,8 +70,8 @@ body.evaluation-page { min-height: 100vh; padding: 40px 20px 60px; box-sizing: b
 
 .ev-summary { margin: 0 0 18px; padding: 14px 18px; border: 1.5px solid #FF9C9C; border-radius: 12px; background: rgba(200,60,60,.16); color: #FFE0E0; font-size: 15px; }
 .ev-summary p { margin: 0 0 6px; font-weight: 700; }
-.ev-summary ul { margin: 0; padding-left: 20px; }
-.ev-summary a { display: inline-block; padding: 4px 0; color: #FFD0D0; }
+.ev-summary ul { margin: 0; padding: 0; list-style: none; }
+.ev-summary a { display: block; padding: 6px 0; color: #FFD0D0; }
 .ev-fail p { margin: 0 0 14px; padding: 14px 18px; border: 1.5px solid #FF9C9C; border-radius: 12px; background: rgba(200,60,60,.16); color: #FFE0E0; font-size: 15px; line-height: 1.5; }
 
 /* ---------- review ---------- */
@@ -133,5 +134,5 @@ body.evaluation-page { min-height: 100vh; padding: 40px 20px 60px; box-sizing: b
   .ev-bar i, .ev-shell .ev-btn { transition: none; }
 }
 @media (forced-colors: active) {
-  .ev-choice:has(input:checked) { outline: 3px solid Highlight; }
+  .ev-choice.is-picked { outline: 3px solid Highlight; }
 }

@@ -20,6 +20,8 @@ const COMMENTS = {
   fb_other: ['[Sample] Wala na.', '[Sample] I learned many Bible topics.']
 };
 
+const LEVELS = { usability: 3.9, game: 4.1, learning: 4.0, personal: 3.7, faith: 3.9, god: 3.5, human: 3.8, moral: 3.8, holistic: 3.6, technical: 3.1, satisfaction: 4.0 };
+
 export function sampleResponses(count = 48) {
   let seed = 7; // fixed, so the sample is the same every time
   const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -27,8 +29,14 @@ export function sampleResponses(count = 48) {
   return Array.from({ length: count }, (_, i) => {
     const r = { id: String(i + 1), formVersion: FORM_VERSION, consentVersion: CONSENT_VERSION, day: todayDay() - Math.floor(rnd() * 12), background: {}, ratings: {}, feedback: {} };
     for (const b of BACKGROUND) r.background[b.id] = pick(b.options)[0];
-    QUESTIONS.forEach((q) => { r.ratings[q.id] = q.na && rnd() < 0.2 ? null : 1 + Math.floor(rnd() * 5); });
-    for (const [k, list] of Object.entries(COMMENTS)) r.feedback[k] = rnd() < 0.4 ? pick(list) : '[Sample] None';
+    // Each made-up person leans a little high or low, and each dimension has
+    // a made-up level, so the analysis has something to find.
+    const lean = (rnd() - 0.5) * 1.6;
+    QUESTIONS.forEach((q, k) => {
+      const rating = Math.round(LEVELS[q.section] + lean + ((k * 7) % 5 - 2) * 0.12 + (rnd() - 0.5) * 2.2);
+      r.ratings[q.id] = q.na && rnd() < 0.15 ? null : Math.max(1, Math.min(5, rating));
+    });
+    for (const [k, list] of Object.entries(COMMENTS)) r.feedback[k] = rnd() < 0.6 ? pick(list) : '[Sample] None';
     return r;
   });
 }

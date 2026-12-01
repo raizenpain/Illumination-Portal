@@ -148,12 +148,13 @@ function ratingQuestion(q, number) {
   group.append(el('div', { class: `ev-choices${q.na ? ' has-na' : ''}` }, ...choices.map((c) => {
     const input = el('input', { type: 'radio', name: q.id, value: String(c.value), id: `${q.id}_${c.value}`, onchange: () => {
       state.ratings[q.id] = c.value;
+      group.querySelectorAll('.ev-choice').forEach((label) => label.classList.toggle('is-picked', label.contains(input)));
       saveDraft();
       clearError(q);
       renderProgress();
     } });
     input.checked = state.ratings[q.id] === c.value;
-    return el('label', { class: `ev-choice${c.value === NA_VALUE ? ' is-na' : ''}`, for: `${q.id}_${c.value}` }, input,
+    return el('label', { class: `ev-choice${c.value === NA_VALUE ? ' is-na' : ''}${input.checked ? ' is-picked' : ''}`, for: `${q.id}_${c.value}` }, input,
       el('span', { class: 'ev-mark', text: c.mark, 'aria-hidden': c.value === NA_VALUE ? 'true' : null }), el('span', { class: 'ev-label', text: c.label }));
   })));
   return group;

@@ -148,7 +148,7 @@ export async function maybeShowEvaluationPopup({ email, data, isAdmin = false, o
   await open({
     icon: '🪶', kicker: 'Portal evaluation', title: 'Your Voice Lights the Way',
     body: [
-      el('p', 'evp-text', 'Help us improve the Illumination Portal. Tell us about your experience and your formation in a short evaluation, about 15 minutes.'),
+      el('p', 'evp-text', 'Help us improve the Illumination Portal. Tell us about your experience and your formation in an evaluation of about 15 to 20 minutes.'),
       rewardBox(),
       el('p', 'evp-note', `The reward is the same whatever answers you give. Taking part is voluntary, and your name is not saved with your answers. Open until December 20, 2026, 11:59 PM.${isAdmin ? ' (Rewards are for students only.)' : ''}`)
     ],

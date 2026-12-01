@@ -308,7 +308,7 @@ function itemCard(s) {
 }
 
 function profileCard(summary) {
-  return el('section', { class: 'er-card' }, cardHead('Who answered', 'Optional questions, so “Not stated” is expected.'), el('div', { class: 'er-profile' }, summary.profile.map((p) => el('div', {}, el('h3', { text: p.label }), countBars(p.rows, 'submissions')))));
+  return el('section', { class: 'er-card' }, cardHead('Who answered', '“Not stated” can only come from the first responses, before these questions were required.'), el('div', { class: 'er-profile' }, summary.profile.map((p) => el('div', {}, el('h3', { text: p.label }), countBars(p.rows, 'submissions')))));
 }
 
 const quote = (c) => el('li', {}, el('blockquote', { text: c.text }), c.question && el('span', { class: 'er-quote-from', text: c.question }));

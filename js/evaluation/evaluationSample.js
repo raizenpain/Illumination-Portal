@@ -26,9 +26,9 @@ export function sampleResponses(count = 48) {
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   return Array.from({ length: count }, (_, i) => {
     const r = { id: String(i + 1), formVersion: FORM_VERSION, consentVersion: CONSENT_VERSION, day: todayDay() - Math.floor(rnd() * 12), background: {}, ratings: {}, feedback: {} };
-    for (const b of BACKGROUND) if (rnd() < 0.85) r.background[b.id] = pick(b.options)[0];
+    for (const b of BACKGROUND) r.background[b.id] = pick(b.options)[0];
     QUESTIONS.forEach((q) => { r.ratings[q.id] = q.na && rnd() < 0.2 ? null : 1 + Math.floor(rnd() * 5); });
-    for (const [k, list] of Object.entries(COMMENTS)) if (rnd() < 0.4) r.feedback[k] = pick(list);
+    for (const [k, list] of Object.entries(COMMENTS)) r.feedback[k] = rnd() < 0.4 ? pick(list) : '[Sample] None';
     return r;
   });
 }

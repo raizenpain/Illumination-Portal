@@ -4,9 +4,9 @@
 // happens to a finished form lives in evaluationSubmit.js.
 //
 // An HCDC account is needed, so each one answers once, but no name, email
-// or student ID is asked for or attached to the answers. auth.js,
-// noCopyPaste.js and contentFilter.js are left out on purpose: this is
-// feedback, not coursework.
+// or student ID is asked for or attached to the answers. The
+// portal's writing rules apply to the comments (evaluationComments.js,
+// noCopyPaste.js), without the 30-day lock.
 //
 // The draft is kept in sessionStorage, so a refresh loses nothing but a
 // closed tab leaves nothing behind on a shared computer. It belongs to one
@@ -18,6 +18,9 @@
 
 import { FORM_VERSION, SCALE, NA_VALUE, NA_LABEL, BACKGROUND, SECTIONS, FEEDBACK, FEEDBACK_MAX } from './evaluationQuestions.js';
 import { CONSENT_VERSION, CONSENT_SECTIONS, CONSENT_CHECKS } from './evaluationConsent.js';
+import { earlierWriting } from '../core/contentFilter.js';
+import { blockPasteInto } from '../core/noCopyPaste.js'; // also switches on the no-copy guard
+import { commentProblem } from './evaluationComments.js';
 import { DECLINED_KEY } from './evaluationDeclined.js';
 import { REWARD_TICKETS, REWARD_PER_TYPE, CERTIFICATE_URL, claimReward } from './evaluationReward.js';
 import { checkSession, signInHcdc, submitEvaluation } from './evaluationSubmit.js';
@@ -88,6 +91,7 @@ function loadState(uid) {
 
 let state = blankState(null);
 let submitting = false;
+let student = null; // their record, or null (teachers, staff)
 const saveDraft = () => write('sessionStorage', DRAFT_KEY, state);
 
 // ---------- small helpers
@@ -112,17 +116,18 @@ const ratingLabel = (v) => (v === NA_VALUE ? NA_LABEL : `${v} — ${SCALE.find((
 // ---------- progress
 
 function renderProgress() {
-  const done = RATED.filter((q) => q.id in state.ratings).length;
-  const pct = Math.round((done / RATED.length) * 100);
-  const bar = el('div', { class: 'ev-bar', role: 'progressbar', 'aria-label': 'Required ratings answered', 'aria-valuemin': '0', 'aria-valuemax': String(RATED.length), 'aria-valuenow': String(done), 'aria-valuetext': `${done} of ${RATED.length} answered` }, el('i'));
+  const total = BACKGROUND.length + RATED.length + FEEDBACK.questions.length;
+  const done = BACKGROUND.filter((b) => state.background[b.id]).length + RATED.filter((q) => q.id in state.ratings).length + FEEDBACK.questions.filter((f) => state.feedback[f.id]).length;
+  const pct = Math.round((done / total) * 100);
+  const bar = el('div', { class: 'ev-bar', role: 'progressbar', 'aria-label': 'Questions answered', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done), 'aria-valuetext': `${done} of ${total} answered` }, el('i'));
   bar.firstChild.style.width = `${pct}%`;
   progressWrap.replaceChildren(
     el('div', { class: 'ev-progress-text' },
       el('span', { text: `Step ${state.step + 1} of ${STEPS.length}` }),
-      el('span', { text: `${done} of ${RATED.length} ratings answered` })),
+      el('span', { text: `${done} of ${total} answered` })),
     bar,
     el('nav', { class: 'ev-steps', 'aria-label': 'Form sections' }, el('ol', {}, ...STEPS.map((s, i) => {
-      const complete = s.section ? missingIn(s.section).length === 0 : s.id === 'consent' ? consented() : i < state.furthest;
+      const complete = s.section ? missingIn(s.section).length === 0 : s.id === 'consent' ? consented() : s.id === 'start' ? BACKGROUND.every((b) => state.background[b.id]) : s.id === FEEDBACK.id ? FEEDBACK.questions.every((f) => state.feedback[f.id]) : i < state.furthest;
       return el('li', {}, el('button', {
         type: 'button', class: `ev-step${complete ? ' is-complete' : ''}`, 'data-step': String(i),
         'aria-current': i === state.step ? 'step' : null, disabled: i > state.furthest || submitting || (i > 0 && !consented()),
@@ -178,6 +183,8 @@ function clearError(q) {
 /** Marks every unanswered question on this step; true if there are none. */
 function validateStep() {
   if (STEPS[state.step].id === 'consent') return validateConsent();
+  if (STEPS[state.step].id === 'start') return validateBackground();
+  if (STEPS[state.step].id === FEEDBACK.id) return validateComments();
   const { section } = STEPS[state.step];
   if (!section) return true;
   const missing = missingIn(section);
@@ -247,21 +254,24 @@ function startStep() {
   return [
     heading('Before You Begin'),
     el('div', { class: 'ev-panel' },
-      el('p', { text: `This form asks for your honest opinion of the Illumination Portal, so it can be improved. It has ${RATED.length} statements to rate and a few optional comments, and takes about 15 minutes.` }),
+      el('p', { text: `This form asks for your honest opinion of the Illumination Portal, so it can be improved. It has ${RATED.length} statements to rate and ${FEEDBACK.questions.length} questions to answer in your own words, and takes about 15 to 20 minutes.` }),
       el('ul', { class: 'ev-list' },
         el('li', { text: 'There are no right or wrong answers. Nothing you choose here affects your grade, or the progress and achievements you have in the portal. The thank-you reward is the same whatever you answer.' }),
         el('li', { text: 'You sign in with your HCDC account so that each person answers only once. Your name, email and student ID are not saved with your answers.' }),
         el('li', { text: `Rate each statement from 5 (Strongly Agree) to 1 (Strongly Disagree). Choose “${NA_LABEL}”, where it is offered, for anything you have not used or would rather not answer.` }),
+        el('li', { text: 'Every question needs an answer. If you have nothing to say on a written question, type “None”.' }),
         el('li', { text: 'You can go back and change any answer before you submit.' }))),
     el('div', { class: 'ev-panel' },
-      el('h3', { text: 'About you (optional)' }),
+      el('h3', { text: 'About you' }),
       ...BACKGROUND.map((b) => {
-        const select = el('select', { id: `b_${b.id}`, onchange: (e) => {
+        const select = el('select', { id: `b_${b.id}`, required: true, onchange: (e) => {
           if (e.target.value) state.background[b.id] = e.target.value; else delete state.background[b.id];
+          clearBackgroundError(b.id);
           saveDraft();
-        } }, el('option', { value: '', text: 'Prefer not to say' }), ...b.options.map(([value, text]) => el('option', { value, text })));
+          renderProgress();
+        } }, el('option', { value: '', text: 'Choose an answer' }), ...b.options.map(([value, text]) => el('option', { value, text })));
         select.value = state.background[b.id] || '';
-        return el('div', { class: 'ev-field' }, el('label', { for: `b_${b.id}`, text: b.label }), select);
+        return el('div', { class: 'ev-field', id: `g_${b.id}` }, el('label', { for: `b_${b.id}`, text: b.label }), select);
       }))
   ];
 }
@@ -273,16 +283,75 @@ function sectionStep(section) {
 function feedbackStep() {
   return [heading(FEEDBACK.title, FEEDBACK.intro), ...FEEDBACK.questions.map((f) => {
     const count = el('p', { class: 'ev-count', id: `c_${f.id}` });
-    const area = el('textarea', { id: `f_${f.id}`, rows: '4', maxlength: String(FEEDBACK_MAX), 'aria-describedby': `c_${f.id}`, oninput: (e) => {
-      if (e.target.value.trim()) state.feedback[f.id] = e.target.value; else delete state.feedback[f.id];
-      saveDraft();
-      showCount();
-    } });
+    const area = el('textarea', { id: `f_${f.id}`, rows: '4', required: true, maxlength: String(FEEDBACK_MAX), 'aria-describedby': `c_${f.id}` });
     const showCount = () => { count.textContent = `${area.value.length} of ${FEEDBACK_MAX} characters`; };
     area.value = state.feedback[f.id] || '';
+    // Before our own listener, so a refused paste is undone before it is kept.
+    blockPasteInto(area, () => { count.textContent = 'Pasting isn’t allowed here. Please type your comment yourself.'; });
+    area.addEventListener('input', () => {
+      if (area.value.trim()) state.feedback[f.id] = area.value; else delete state.feedback[f.id];
+      clearCommentError(f.id);
+      saveDraft();
+      showCount();
+      renderProgress();
+    });
     showCount();
-    return el('div', { class: 'ev-question ev-field' }, el('label', { for: `f_${f.id}`, text: f.text }), area, count);
+    return el('div', { class: 'ev-question ev-field', id: `w_${f.id}` }, el('label', { for: `f_${f.id}`, text: f.text }), area, count);
   })];
+}
+
+function clearBackgroundError(id) {
+  document.getElementById(`y_${id}`)?.remove();
+  const select = document.getElementById(`b_${id}`);
+  select.removeAttribute('aria-invalid');
+  select.removeAttribute('aria-describedby');
+}
+
+function validateBackground() {
+  BACKGROUND.forEach((b) => clearBackgroundError(b.id));
+  const missing = BACKGROUND.filter((b) => !state.background[b.id]);
+  if (!missing.length) return true;
+  for (const b of missing) {
+    const select = document.getElementById(`b_${b.id}`);
+    document.getElementById(`g_${b.id}`).append(el('p', { class: 'ev-error', id: `y_${b.id}`, role: 'alert', text: 'Please choose an answer.' }));
+    select.setAttribute('aria-invalid', 'true');
+    select.setAttribute('aria-describedby', `y_${b.id}`);
+  }
+  document.getElementById(`b_${missing[0].id}`).focus();
+  return false;
+}
+
+function clearCommentError(id) {
+  const box = document.getElementById(`w_${id}`);
+  if (!box) return;
+  box.classList.remove('has-error');
+  box.querySelector('.ev-error')?.remove();
+  const area = document.getElementById(`f_${id}`);
+  area.removeAttribute('aria-invalid');
+  area.setAttribute('aria-describedby', `c_${id}`);
+}
+
+const badComments = () => {
+  const previous = student ? earlierWriting(student) : [];
+  return FEEDBACK.questions.map((f) => ({ id: f.id, problem: (state.feedback[f.id] || '').trim() ? commentProblem(state.feedback[f.id], previous) : { message: 'Please answer this question. If you have nothing to say, type “None”.' } })).filter((x) => x.problem);
+};
+
+/** Marks every comment that breaks a writing rule; true if there are none. */
+function validateComments() {
+  FEEDBACK.questions.forEach((f) => clearCommentError(f.id));
+  const bad = badComments();
+  if (!bad.length) return true;
+  for (const { id, problem } of bad) {
+    const area = document.getElementById(`f_${id}`);
+    document.getElementById(`w_${id}`).classList.add('has-error');
+    document.getElementById(`w_${id}`).append(el('p', { class: 'ev-error', id: `x_${id}`, role: 'alert', text: problem.message }));
+    area.setAttribute('aria-invalid', 'true');
+    area.setAttribute('aria-describedby', `x_${id} c_${id}`);
+  }
+  document.getElementById(`f_${bad[0].id}`).focus();
+  // No cooldown here, unlike the rest of the portal (Jornie, 2026-12-01):
+  // a research answer is refused until reworded, never punished.
+  return false;
 }
 
 function reviewStep() {
@@ -293,10 +362,10 @@ function reviewStep() {
     heading('Review Your Answers', 'Check your answers below. Choose Edit to change anything, then submit.'),
     card('About you', stepOf('start'), BACKGROUND.map((b) => {
       const hit = b.options.find(([v]) => v === state.background[b.id]);
-      return [b.label, hit ? hit[1] : 'Not answered (optional)', !hit];
+      return [b.label, hit ? hit[1] : 'Not answered yet', !hit];
     })),
     ...SECTIONS.map((s) => card(s.title, stepOf(s.id), s.questions.map((q) => (q.id in state.ratings ? [q.text, ratingLabel(state.ratings[q.id]), false] : [q.text, 'Not answered yet', true])))),
-    card(FEEDBACK.title, stepOf(FEEDBACK.id), FEEDBACK.questions.map((f) => [f.text, state.feedback[f.id] || 'Not answered (optional)', !state.feedback[f.id]]))
+    card(FEEDBACK.title, stepOf(FEEDBACK.id), FEEDBACK.questions.map((f) => [f.text, state.feedback[f.id] || 'Not answered yet', !state.feedback[f.id]]))
   ];
 }
 
@@ -363,8 +432,11 @@ async function submit() {
   if (submitting) return;
   // A step button can skip ahead of an unanswered section; send them to it.
   if (!consented()) { goTo(0); validateStep(); return; }
+  if (BACKGROUND.some((b) => !state.background[b.id])) { goTo(stepOf('start')); validateStep(); return; }
   const gap = STEPS.findIndex((s) => s.section && missingIn(s.section).length);
   if (gap !== -1) { goTo(gap); validateStep(); return; }
+
+  if (badComments().length) { goTo(stepOf(FEEDBACK.id)); validateStep(); return; }
 
   submitting = true;
   const btn = document.getElementById('evNext');
@@ -502,6 +574,7 @@ async function start() {
     write('sessionStorage', DRAFT_KEY, null);
     renderAlreadyDone(afterRetry);
   } else {
+    student = session.student;
     state = loadState(session.uid);
     render({ focus: false });
   }

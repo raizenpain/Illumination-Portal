@@ -41,14 +41,14 @@ async function currentUser(fb) {
   return user && HCDC_EMAIL.test(user.email || '') ? user : null;
 }
 
-/** { state: 'closed' | 'signin' | 'done' | 'ready', uid }. Rejects if it can't be checked. */
+/** { state: 'closed' | 'signin' | 'done' | 'ready', uid, student }. `student` is their own record, or null. Rejects if it can't be checked. */
 export async function checkSession() {
   if (isClosed()) return { state: 'closed' };
   const fb = await firebase();
   const user = await currentUser(fb);
   if (!user) return { state: 'signin' };
-  const receipt = await fb.getDoc(receiptOf(fb, user.uid));
-  return { state: receipt.exists() ? 'done' : 'ready', uid: user.uid };
+  const [receipt, record] = await Promise.all([fb.getDoc(receiptOf(fb, user.uid)), fb.getDoc(fb.doc(fb.db, 'students', user.email))]);
+  return { state: receipt.exists() ? 'done' : 'ready', uid: user.uid, student: record.exists() ? record.data() : null };
 }
 
 /** Opens Google sign-in. Rejects with code 'wrong-account', or Firebase's own code. */

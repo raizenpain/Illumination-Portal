@@ -25,7 +25,7 @@ export const SCALE = [
 export const NA_VALUE = 'na';
 export const NA_LABEL = 'Not Applicable / Unable to Evaluate';
 
-// Optional, and deliberately no name, email, student ID or section.
+// Deliberately no name, email, student ID or section.
 export const BACKGROUND = [
   {
     id: 'device',
@@ -188,7 +188,7 @@ export const FEEDBACK_MAX = 1000;
 export const FEEDBACK = {
   id: 'feedback',
   title: 'Open-Ended Feedback and Suggestions',
-  intro: 'All of these are optional. Please do not include names, emails or student IDs, yours or anyone else’s.',
+  intro: 'Please answer every question. If you have nothing to say, type “None”. Please do not include names, emails or student IDs, yours or anyone else’s. Type in your own words: pasting is not allowed. A comment with a bad or forbidden word must be reworded before you can continue.',
   questions: [
     { id: 'fb_helpful', text: 'Which part of the portal was most useful to you, if any?' },
     { id: 'fb_difficult', text: 'Which part of the portal was most difficult or frustrating, if any?' },

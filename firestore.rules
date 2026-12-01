@@ -860,7 +860,12 @@ service cloud.firestore {
                        number == string(getAfter(/databases/$(database)/documents/evaluationMeta/v1).data.count) &&
                        request.resource.data.keys().hasOnly(['formVersion', 'consentVersion', 'day', 'background', 'ratings', 'feedback']) &&
                        request.resource.data.formVersion == 1 &&
-                       request.resource.data.consentVersion == 1 &&
+                       // Version 1 is the first day's form, where the background
+                       // and the comments were optional.
+                       (request.resource.data.consentVersion == 1 ||
+                        (request.resource.data.consentVersion == 2 &&
+                         request.resource.data.background.size() == 3 &&
+                         request.resource.data.feedback.size() == 6)) &&
                        request.resource.data.day == giftDayNow() &&
                        validEvaluationBackground(request.resource.data.background) &&
                        validEvaluationRatings(request.resource.data.ratings) &&

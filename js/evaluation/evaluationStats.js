@@ -32,7 +32,7 @@ const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
  * hand in the Firebase console can never slip into an average.
  */
 export function isValidResponse(r) {
-  if (!isMap(r) || r.formVersion !== FORM_VERSION || r.consentVersion !== CONSENT_VERSION) return false;
+  if (!isMap(r) || r.formVersion !== FORM_VERSION || !(Number.isInteger(r.consentVersion) && r.consentVersion >= 1 && r.consentVersion <= CONSENT_VERSION)) return false;
   if (!Number.isInteger(r.day) || r.day < 20000 || r.day > 40000) return false;
   if (!isMap(r.ratings) || Object.keys(r.ratings).length !== QUESTIONS.length) return false;
   for (const q of QUESTIONS) {
@@ -41,6 +41,8 @@ export function isValidResponse(r) {
     if (v === null ? !q.na : !(Number.isInteger(v) && v >= 1 && v <= 5)) return false;
   }
   if (!isMap(r.background) || !isMap(r.feedback)) return false;
+  // Everything is required from consent version 2 on.
+  if (r.consentVersion >= 2 && (Object.keys(r.background).length !== BACKGROUND.length || Object.keys(r.feedback).length !== FEEDBACK.questions.length)) return false;
   for (const [k, v] of Object.entries(r.background)) {
     const b = BACKGROUND.find((x) => x.id === k);
     if (!b || !b.options.some(([value]) => value === v)) return false;

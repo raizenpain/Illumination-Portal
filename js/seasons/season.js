@@ -10,6 +10,7 @@ import { startCooldown } from '../core/cooldown.js';
 import { getRankProgress, getSeasonStars, RANK_TIERS, starIndexOfChapter } from '../core/rank.js';
 import { ensureRankPopup, openRankPopup, renderStarPopup, renderRankPopup, renderChampionPopup, renderNoticePopup } from '../core/rankPopup.js';
 import { TICKET_INFO } from '../dashboard/ticketTrader.js';
+import { legendaryExamOpen, runLegendaryGate } from '../dashboard/legendaryCountdown.js';
 import { blockPasteInto } from '../core/noCopyPaste.js';
 import { pendingRevisions, isRevisionPending, isSameAnswer, pendingReflectionRevisions, revisionReason, reasonsText, wordCount, wordsToGo, minWordsText, MIN_WORDS, seasonsSealed } from './revisionNotice.js';
 
@@ -143,6 +144,13 @@ function renderChapter() {
     .slice(0, chapterIndex)
     .every((ch) => isChapterComplete(ch, studentData));
 
+  // The Final Exam stays locked until the Legendary Key is turned
+  // (legendaryCountdown.js), however the student got to this chapter.
+  const examLocked = seasonId === 'final' && chapterIndex === content.chapters.length - 1 &&
+    !isSeasonPreviewAdmin && priorChaptersComplete && !isChapterComplete(chapter, studentData) &&
+    !legendaryExamOpen(email, studentData);
+  if (examLocked) runLegendaryGate().catch((err) => console.error('Legendary countdown failed to open:', err));
+
   const completedNodes = studentData.completedNodes || {};
 
   seasonPathEl.innerHTML = '';
@@ -150,7 +158,7 @@ function renderChapter() {
   chapter.nodes.forEach((node, i) => {
     const completed = !!completedNodes[node.nodeId];
     const priorNodeDone = i === 0 || !!completedNodes[chapter.nodes[i - 1].nodeId];
-    const available = !completed && priorChaptersComplete && priorNodeDone;
+    const available = !completed && priorChaptersComplete && priorNodeDone && !examLocked;
     const state = completed ? 'completed' : available ? 'available' : 'locked';
 
     const nodeEl = document.createElement('button');

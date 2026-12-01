@@ -41,6 +41,14 @@ import { drawLegendaryCard, saveCanvas, legendaryCardFilename, forgedDateFor, le
 
 export const FORGE_DAYS = 3;
 const FORGE_MS = FORGE_DAYS * 24 * 60 * 60 * 1000;
+// A student who reached the exam without the 7-day countdown (possible
+// until 2026-12-01, see legendaryCountdown.js) serves those days in the
+// forge instead (Jornie). Keep in sync with COUNTDOWN_DAYS there and
+// forgeFinished() in firestore.rules.
+const SKIPPED_WAIT_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How long this student's forge burns. */
+export const forgeMsFor = (data) => FORGE_MS + (data && data.legendaryForgeStartedAt && !data.legendaryCountdownStartedAt ? SKIPPED_WAIT_MS : 0);
 const STRIKES = 7;
 const OFFER_AFTER = { 2: 0, 4: 1, 5: 2, 7: 3 }; // strike number -> chain index (Tier I..IV)
 const FORGE_IMAGE = 'assets/legendary-forge.webp';
@@ -65,7 +73,7 @@ export function forgeState(data, now = Date.now()) {
   if (owned.includes(chain.tier5Id)) return { kind: 'reveal', chain, alreadyOwned: true };
 
   if (data.legendaryForgeStartedAt) {
-    const endAt = Date.parse(data.legendaryForgeStartedAt) + FORGE_MS;
+    const endAt = Date.parse(data.legendaryForgeStartedAt) + forgeMsFor(data);
     if (Number.isFinite(endAt) && now < endAt) return { kind: 'forging', chain, endAt };
     return { kind: 'reveal', chain };
   }
@@ -424,7 +432,7 @@ function showRitual(chain) {
 
 // ---------- stage 2: forging (blocks the portal) ----------
 
-function showForging(chain, endAt, { onDone } = {}) {
+function showForging(chain, endAt, { onDone, servesCountdown } = {}) {
   const overlay = getOverlay();
   overlay.classList.remove('fusing');
   const card = overlay.querySelector('.lf-card');
@@ -449,6 +457,7 @@ function showForging(chain, endAt, { onDone } = {}) {
           <div class="lf-unit"><span data-t="m">--</span><label>Mins</label></div>
           <div class="lf-unit"><span data-t="s">--</span><label>Secs</label></div>
         </div>
+        ${servesCountdown ? '<p class="lf-note">This includes the 7-day wait that comes before the Comprehensive Final Exam, which did not appear for you.</p>' : ''}
         <p class="lf-note">Signing out won't cool the forge. It keeps burning either way.</p>
       </div>
     </div>
@@ -617,14 +626,14 @@ export async function runForgeGate({ email, name, data }) {
       current = forgeState(data);
     }
     if (current.kind === 'forging') {
-      await new Promise((resolve) => showForging(current.chain, current.endAt, { onDone: resolve }));
+      await new Promise((resolve) => showForging(current.chain, current.endAt, { onDone: resolve, servesCountdown: forgeMsFor(data) > FORGE_MS }));
       current = forgeState(data);
     }
     if (current.kind === 'reveal') {
       const studentName = data.name || name || '';
       await showReveal(current.chain, {
         onClaim: () => claimLegendary(email, name || data.name || '', current.chain, !!current.alreadyOwned),
-        cardInfo: { studentName, email, forgedAt: forgedDateFor(data, FORGE_MS) || new Date() }
+        cardInfo: { studentName, email, forgedAt: forgedDateFor(data, forgeMsFor(data)) || new Date() }
       });
       data.legendaryForgeSeen = true;
     }

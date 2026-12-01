@@ -36,6 +36,12 @@
 // their chosen chain. This is purely an added wait bolted in front of
 // that exam, not a shortcut past anything.
 //
+// The exam itself is also locked in season.js (legendaryExamOpen) until
+// the key is turned, and firestore.rules refuses its answers until the
+// wait is over (countdownServed). Before 2026-12-01 only a page LOAD
+// started the countdown, so tapping the season page's next-chapter arrow
+// went straight into the exam.
+//
 // Never shown to admin/teacher accounts (ADMIN_EMAILS) -- they have
 // no student doc and must never be blocked from previewing the site.
 //
@@ -85,6 +91,10 @@ function readLocalKey(email) {
 function writeLocalKey(email) {
   try { localStorage.setItem(localKeyFlag(email), '1'); } catch (err) { /* best effort */ }
 }
+
+/** Has this student turned the Legendary Key (on record, or at least on
+ *  this device)? season.js keeps the Final Exam locked until then. */
+export const legendaryExamOpen = (email, data) => !!(data && data.legendaryKeyUsedAt) || readLocalKey(email);
 
 // ---- dark fantasy dressing (styles live in style.css, LEGENDARY COUNTDOWN) ----
 
@@ -255,7 +265,12 @@ async function init() {
     return;
   }
   if (await maybePreviewForge()) return; // ?previewForge / ?previewForging / ?previewForgeDone
+  await runLegendaryGate();
+}
 
+/** Shows the countdown, the key or the forge, whichever is due. Runs on
+ *  every page load, and from season.js on reaching the exam without one. */
+export async function runLegendaryGate() {
   const email = localStorage.getItem('studentEmail');
   if (!email || ADMIN_EMAILS.includes(email)) return;
 

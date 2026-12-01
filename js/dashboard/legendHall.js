@@ -18,7 +18,7 @@ import { db, doc, getDoc, setDoc, serverTimestamp } from '../core/firebase.js';
 import { ADMIN_EMAILS } from '../core/admins.js';
 import { CRAFTING_CHAINS } from './artifacts.js';
 import { legendaryArtPath, forgedDateFor } from './legendaryCard.js';
-import { FORGE_DAYS } from './legendaryForge.js';
+import { forgeMsFor } from './legendaryForge.js';
 
 const HALL_DOC = ['announcements', 'legendHall'];
 // How many Legend cards show before "See all": 8 on tablets and
@@ -26,7 +26,6 @@ const HALL_DOC = ['announcements', 'legendHall'];
 // :nth-child(n+5) rules in the CSS below).
 const SHOWN_AT_FIRST = 8;
 const SHOWN_ON_PHONES = 4;
-const FORGE_MS = FORGE_DAYS * 24 * 60 * 60 * 1000;
 const LEGENDARY = Object.fromEntries(CRAFTING_CHAINS.map((c) => [c.tier5Id, c.tier5Name]));
 
 // ---------- data ----------
@@ -37,7 +36,7 @@ export function legendHallEntries(allStudents) {
     .filter((d) => d && d.legendaryForgeSeen === true && d.name && !ADMIN_EMAILS.includes(d.email))
     .map((d) => {
       const legendary = d.legendaryForgeChain || d.chosenLegendaryChain;
-      const forged = forgedDateFor(d, FORGE_MS);
+      const forged = forgedDateFor(d, forgeMsFor(d));
       return { name: String(d.name).slice(0, 80), legendary, at: forged ? forged.toISOString() : '' };
     })
     .filter((e) => LEGENDARY[e.legendary])

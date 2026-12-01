@@ -20,7 +20,7 @@ import {
   artifactIconPath, chainForTier5, tokenCostFor, forgedLegendaryOf
 } from './artifacts.js';
 import { getRankProgress } from '../core/rank.js';
-import { runForgeGate, FORGE_DAYS } from './legendaryForge.js';
+import { runForgeGate, forgeMsFor } from './legendaryForge.js';
 import { downloadLegendaryCard, forgedDateFor } from './legendaryCard.js';
 import { openSellArtifact, openGiftArtifact, artifactLockReason } from './gifts.js';
 
@@ -305,7 +305,7 @@ function buildArtifactCard(a, tier) {
         chain: chainForTier5(a.id),
         studentName: studentData.name || name,
         email,
-        forgedAt: forgedDateFor(studentData, FORGE_DAYS * 24 * 60 * 60 * 1000)
+        forgedAt: forgedDateFor(studentData, forgeMsFor(studentData))
       }).catch(() => false);
       cardBtn.textContent = ok ? '✓ Downloaded' : 'Try again';
       cardBtn.disabled = false;

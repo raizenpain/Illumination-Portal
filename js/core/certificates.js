@@ -1,11 +1,12 @@
 // ============================================
-// CERTIFICATES — the eight certificates a student can earn, which ones
+// CERTIFICATES — the nine certificates a student can earn, which ones
 // they've earned, and the dashboard's "My Certificates" shelf
 // (2026-10-05).
 //
 //   Puzzle 1 / 2 / 3                  completion.html?puzzle=N
 //   Prelim, Sanctuarium (Vault),
-//   Midterm, Semifinal, Final         season-completion.html?season=KEY
+//   Midterm, Semifinal, Final,
+//   Evaluation                        season-completion.html?season=KEY
 //
 // Both certificate pages use isCertificateEarned() too, so a typed-in
 // address can't produce a certificate the student hasn't earned.
@@ -15,7 +16,8 @@
 // vaultCapstone.js's puzzle credit writes the pieces but never the
 // badge) — and the Prelim Season certificate needs all three. The
 // Sanctuarium certificate needs all five Vault Games completed. A season
-// counts once its "<Season> Champion" badge exists.
+// counts once its "<Season> Champion" badge exists. The evaluation's counts
+// once its reward is claimed (evaluationReward.js).
 // ============================================
 
 import { PUZZLE_CONFIG } from '../puzzles/puzzles.js';
@@ -59,7 +61,13 @@ export const CERTIFICATES = [
   },
   seasonCert('midterm', '🌅', 'MID'),
   seasonCert('semifinal', '🌑', 'SEM'),
-  seasonCert('final', '🌄', 'FIN')
+  seasonCert('final', '🌄', 'FIN'),
+  {
+    key: 'evaluation', kind: 'evaluation', seal: '🪶', theme: 'evaluation', url: 'season-completion.html?season=evaluation',
+    title: 'Portal Evaluation', subtitle: 'A Voice That Lights the Way',
+    certTitle: 'Certificate of Participation', line: 'of the HCDC Illumination Portal.',
+    codeField: 'evaluationVerificationCode', codePrefix: 'EVL'
+  }
 ];
 
 export const certificateByKey = (key) => CERTIFICATES.find((c) => c.key === key) || null;
@@ -74,6 +82,7 @@ export function isCertificateEarned(cert, data) {
   if (cert.kind === 'puzzle') return solvedPuzzle(cert.puzzle, data);
   if (cert.kind === 'prelim') return Object.keys(PUZZLE_CONFIG).every((n) => solvedPuzzle(Number(n), data));
   if (cert.kind === 'vault') return Object.keys(VAULT_GAMES).every((id) => ((data.vaultGames || {})[id] || {}).completed);
+  if (cert.kind === 'evaluation') return data.evaluationReward === true;
   return (data.achievements || []).includes(seasonBadgeId(cert.season));
 }
 

@@ -99,6 +99,10 @@ body.evaluation-page { min-height: 100vh; padding: 40px 20px 60px; box-sizing: b
 .ev-end { text-align: center; padding: 36px 24px; }
 .ev-end p { max-width: 520px; margin: 8px auto 14px; }
 .ev-end .ev-actions { justify-content: center; margin-top: 22px; }
+.ev-reward { max-width: 520px; margin: 16px auto 0; padding: 16px 18px; border: 1.5px solid #FBBF24; border-radius: 14px; background: linear-gradient(180deg, rgba(251,191,36,.2), rgba(251,191,36,.06)); }
+.ev-reward strong { display: block; font: 700 24px/1.3 'Cinzel', Georgia, serif; color: #FFE9B0; }
+.ev-end .ev-reward p { margin: 4px auto 0; }
+.ev-shell .ev-reward .ev-btn { margin-top: 14px; }
 .ev-end-icon { font-size: 46px; line-height: 1; margin-bottom: 14px; }
 
 /* ---------- consent ---------- */

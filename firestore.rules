@@ -207,6 +207,27 @@ service cloud.firestore {
              forgeFinished();
     }
 
+    // The reward for submitting the evaluation (evaluationReward.js): once
+    // only, 50 of each ticket and of Ember Shards, nothing else in the same
+    // write, and only for an account whose receipt exists.
+    function evaluationRewardHonest() {
+      return !('evaluationReward' in request.resource.data.diff(resource.data).affectedKeys()) ||
+             isEvaluationReward(resource.data, request.resource.data,
+                                resource.data.get('tickets', {}), request.resource.data.get('tickets', {}));
+    }
+
+    function isEvaluationReward(before, after, had, has) {
+      return before.get('evaluationReward', false) != true && after.get('evaluationReward', false) == true &&
+             after.diff(before).affectedKeys().hasOnly(['evaluationReward', 'tickets']) &&
+             has.diff(had).affectedKeys().hasOnly(['quiz_ticket', 'task_ticket', 'journal_ticket', 'recitation_ticket', 'scrap_ticket']) &&
+             has.get('quiz_ticket', 0) == had.get('quiz_ticket', 0) + 50 &&
+             has.get('task_ticket', 0) == had.get('task_ticket', 0) + 50 &&
+             has.get('journal_ticket', 0) == had.get('journal_ticket', 0) + 50 &&
+             has.get('recitation_ticket', 0) == had.get('recitation_ticket', 0) + 50 &&
+             has.get('scrap_ticket', 0) == had.get('scrap_ticket', 0) + 50 &&
+             exists(/databases/$(database)/documents/evaluationReceipts/$(request.auth.uid + '_v1'));
+    }
+
     // Opening a certificate for the first time saves its verification
     // code and issue date (season-completion.js, completion.js) -- the
     // one write still allowed after the close.
@@ -214,7 +235,8 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'verificationCode', 'puzzle2VerificationCode', 'puzzle3VerificationCode',
         'prelimVerificationCode', 'vaultVerificationCode', 'midtermVerificationCode',
-        'semifinalVerificationCode', 'finalVerificationCode', 'certificateDates'
+        'semifinalVerificationCode', 'finalVerificationCode', 'evaluationVerificationCode',
+        'certificateDates'
       ]);
     }
 
@@ -287,7 +309,7 @@ service cloud.firestore {
         'hasSeenPrelimReminder',
         'hasSeenFiesta75Announcement', 'legendaryCountdownStartedAt', 'legendaryKeyUsedAt',
         'journeyCompleteSeen', 'legendaryForgeSeen', 'legendaryForgeStartedAt', 'legendaryForgeChain',
-        'finalGiftGranted',
+        'finalGiftGranted', 'evaluationReward', 'evaluationVerificationCode',
         'puzzle2VerificationCode', 'puzzle3VerificationCode', 'certificateDates',
         'prelimVerificationCode', 'vaultVerificationCode',
         'artifactRefundNotice', 'revisionRequests'
@@ -378,6 +400,7 @@ service cloud.firestore {
                          waitsStartHonestly() &&
                          examAfterCountdown() &&
                          claimAfterForge() &&
+                         evaluationRewardHonest() &&
                          // On cooldown: the record is frozen until it
                          // runs out or a teacher lifts it.
                          !onCooldown(resource.data) &&

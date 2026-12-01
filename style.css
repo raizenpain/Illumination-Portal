@@ -3245,6 +3245,7 @@ body.cert-page {
 .certificate.certificate-dark[data-theme="final"] { --cert-accent: #FFD45A; }
 .certificate.certificate-dark[data-theme="prelim"] { --cert-accent: #8FD3D8; }
 .certificate.certificate-dark[data-theme="vault"] { --cert-accent: #C9A4F5; }
+.certificate.certificate-dark[data-theme="evaluation"] { --cert-accent: #9FDDE3; }
 
 /* Border-drawn filigree corners (html2canvas-safe). */
 .cert-corner { position: absolute; width: 46px; height: 46px; pointer-events: none; }

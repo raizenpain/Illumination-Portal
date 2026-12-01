@@ -1,6 +1,6 @@
 // ============================================
 // SEASON / ACHIEVEMENT CERTIFICATE — season-completion.html?season=KEY
-// for KEY = prelim | vault | midterm | semifinal | final. Everything
+// for KEY = prelim | vault | midterm | semifinal | final | evaluation. Everything
 // about each certificate (title, wording, colour, code) comes from
 // certificates.js; the puzzle certificates use completion.html.
 //

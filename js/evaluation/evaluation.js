@@ -18,6 +18,8 @@
 
 import { FORM_VERSION, SCALE, NA_VALUE, NA_LABEL, BACKGROUND, SECTIONS, FEEDBACK, FEEDBACK_MAX } from './evaluationQuestions.js';
 import { CONSENT_VERSION, CONSENT_SECTIONS, CONSENT_CHECKS } from './evaluationConsent.js';
+import { DECLINED_KEY } from './evaluationDeclined.js';
+import { REWARD_TICKETS, REWARD_PER_TYPE, CERTIFICATE_URL, claimReward } from './evaluationReward.js';
 import { checkSession, signInHcdc, submitEvaluation } from './evaluationSubmit.js';
 
 const DRAFT_KEY = `evaluation_draft_v${FORM_VERSION}`;
@@ -234,6 +236,8 @@ function validateConsent() {
 }
 
 function decline() {
+  // So the dashboard popup stops asking on this device (evaluationPopup.js).
+  try { localStorage.setItem(DECLINED_KEY, state.uid); } catch (_) { /* it will ask again */ }
   write('sessionStorage', DRAFT_KEY, null);
   state = blankState(state.uid);
   screen({ icon: '🕯️', title: 'Thank you for considering it', lines: ['You chose not to take part. Nothing was saved, and this does not affect your portal progress.'], button: { text: 'Go back to the consent page', onclick: start } });
@@ -245,7 +249,7 @@ function startStep() {
     el('div', { class: 'ev-panel' },
       el('p', { text: `This form asks for your honest opinion of the Illumination Portal, so it can be improved. It has ${RATED.length} statements to rate and a few optional comments, and takes about 15 minutes.` }),
       el('ul', { class: 'ev-list' },
-        el('li', { text: 'There are no right or wrong answers. Nothing you choose here affects your grade, or your progress and achievements in the portal.' }),
+        el('li', { text: 'There are no right or wrong answers. Nothing you choose here affects your grade, or the progress and achievements you have in the portal. The thank-you reward is the same whatever you answer.' }),
         el('li', { text: 'You sign in with your HCDC account so that each person answers only once. Your name, email and student ID are not saved with your answers.' }),
         el('li', { text: `Rate each statement from 5 (Strongly Agree) to 1 (Strongly Disagree). Choose “${NA_LABEL}”, where it is offered, for anything you have not used or would rather not answer.` }),
         el('li', { text: 'You can go back and change any answer before you submit.' }))),
@@ -419,13 +423,36 @@ function screen({ icon, title, lines, button, home = true }) {
   document.getElementById('evHeading').focus({ preventScroll: true });
 }
 
+/** Adds the student's reward and says so under the thank-you. Safe to run again: it is only ever given once. */
+async function giveReward() {
+  const spot = root.querySelector('.ev-end .ev-actions');
+  if (!spot) return;
+  const note = el('div', { class: 'ev-reward', role: 'status' }, el('p', { text: 'Adding your reward…' }));
+  spot.before(note);
+  let result;
+  try {
+    result = await withTimeout(import('../core/firebase.js').then(claimReward), SUBMIT_TIMEOUT_MS);
+  } catch (err) {
+    console.error('The reward could not be added yet:', err);
+    note.replaceChildren(el('p', { text: 'Your evaluation is saved, but your reward could not be added yet. It will be added the next time you open your dashboard.' }));
+    return;
+  }
+  if (result === 'none') { note.remove(); return; }
+  note.replaceChildren(
+    el('strong', { text: result === 'claimed' ? `🎟️ +${REWARD_TICKETS} Tickets · ♻️ +${REWARD_PER_TYPE} Ember Shards` : '🎟️ Reward received' }),
+    el('p', { text: result === 'claimed' ? `${REWARD_PER_TYPE} of each of the four kinds of tickets and ${REWARD_PER_TYPE} Ember Shards have been added, and you have earned a Certificate of Participation.` : `You already received your ${REWARD_TICKETS} tickets, ${REWARD_PER_TYPE} Ember Shards and your Certificate of Participation.` }),
+    el('a', { class: 'ev-btn ev-btn-quiet', href: CERTIFICATE_URL, text: '📜 View my certificate' }));
+}
+
 function renderDone() {
   screen({ icon: '🕯️', title: 'Thank you!', lines: ['Your evaluation has been saved.'] });
+  giveReward();
 }
 
 function renderAlreadyDone(afterRetry = false) {
   if (afterRetry) screen({ icon: '🕯️', title: 'Thank you!', lines: ['Your earlier attempt had gone through, so your evaluation is already saved. Changes made after that attempt are not included.'] });
   else screen({ icon: '🕯️', title: 'Already submitted', lines: ['This account has already submitted an evaluation. Each account can answer once.'] });
+  giveReward();
 }
 
 function renderSignIn() {

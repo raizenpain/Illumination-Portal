@@ -241,11 +241,17 @@ const GAME_MODULES = {
   nightRide: () => import('../games/nightRide.js').then((m) => m.playNightRide)
 };
 let gameRunning = false;
+
+// The chapter a task belongs to. Not content.chapters[chapterIndex]: that
+// is only the chapter on screen, which the arrows can change while a game
+// is loading (a Red Sea win was credited to the chapter before it).
+const chapterOfNode = (node) => content.chapters.find((ch) => ch.nodes.some((n) => n.nodeId === node.nodeId)) || content.chapters[chapterIndex];
+
 async function playGameNode(node) {
   if (gameRunning) return;
   gameRunning = true;
   try {
-    const chapter = content.chapters[chapterIndex];
+    const chapter = chapterOfNode(node);
     const total = { ...nodeTicketRewards(node, chapter) };
     Object.entries(chapterBonusFor(chapter)).forEach(([k, n]) => { total[k] = (total[k] || 0) + n; });
     const rewards = ALL_TICKET_TYPES.filter((t) => total[t]).map((t) => `${TICKET_INFO[t].icon} +${total[t]} ${TICKET_INFO[t].label}`);
@@ -854,7 +860,7 @@ async function awardNode(node, submissionText) {
   };
 
   const tickets = { ...(studentData.tickets || {}) };
-  const chapter = content.chapters[chapterIndex];
+  const chapter = chapterOfNode(node);
   const taskRewards = nodeTicketRewards(node, chapter);
   Object.entries(taskRewards).forEach(([type, amount]) => {
     tickets[type] = (tickets[type] || 0) + amount;

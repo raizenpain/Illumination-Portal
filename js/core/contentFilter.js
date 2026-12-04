@@ -195,11 +195,31 @@ const COURSEWORK_EXEMPT = new Set([
   'trash', 'garbage', 'iyakin',
   // From the ReEd 102 dictionary: trash talk in the chat, honest words in
   // a reflection ("I felt weak", "I wanted to get good grades").
-  'weak', 'clown', 'iyak', 'get good', 'easy win', 'cry more'
+  'weak', 'clown', 'iyak', 'get good', 'easy win', 'cry more',
+  // Jornie, 2026-12-04 (found in ReEd 102's quest lessons, where a student
+  // quoting the lesson was locked out for 30 days): ordinary words ("the
+  // Lord cooked fish on the shore", "anchors that hold us at bay", "slay
+  // men with the sword", "goat wool", "shovels and hoes"), and everyday
+  // words with a plain meaning ("flex my muscles", "an aura of peace",
+  // "sweaty after work"). "Stupid" and "idiot(s)" stay banned everywhere
+  // (Jornie, 2026-12-04).
+  'cooked', 'bay', 'slay', 'goat', 'hoe', 'hoes',
+  'flex', 'aura', 'clutch', 'sweaty', 'tilted'
 ]);
 
 // "Fr." before a name is Father (Fr. Pedro), not the slang "fr" (for real).
 const FATHER_TITLE = /\bFr\.?(?=\s+[A-Z])/g;
+// "Ez" before a chapter number is the Book of Ezekiel ("Ez 36:26"), not
+// the gaming "ez" (easy).
+const EZEKIEL = /\bez\.?(?=\s*\d)/gi;
+const withoutTitles = (text) => text.replace(FATHER_TITLE, ' ').replace(EZEKIEL, ' ');
+
+// A whole word, where a letter with an accent counts as a letter. JavaScript's
+// \b does not: it read "Léon" as "L" + "on" and "Kraków" as "Krak" + "w",
+// and found the listed "l" and "w" (fixed 2026-12-04). No lookbehind: see
+// findDisguisedWord.
+const wordBefore = '(?:^|[^\\p{L}\\p{N}_])';
+const wordAfter = '(?![\\p{L}\\p{N}_])';
 
 // ---- disguised words ----
 // Matching whole words exactly as typed lets "b o b o", "b.o.b.o",
@@ -250,7 +270,7 @@ const SQUASHED_PHRASES = BANNED_WORDS
   .filter((phrase) => phrase.squashed.length >= 6);
 const squashedIn = (text, coursework, wholeWord) => {
   const hit = SQUASHED_PHRASES.find((p) => allowed(p.word, coursework) &&
-    (wholeWord ? new RegExp(`\\b${p.squashed}`).test(text) : text.includes(p.squashed)));
+    (wholeWord ? new RegExp(`${wordBefore}${p.squashed}`, 'u').test(text) : text.includes(p.squashed)));
   return hit ? hit.word : null;
 };
 
@@ -258,12 +278,15 @@ const allowed = (word, coursework) => !(coursework && COURSEWORK_EXEMPT.has(word
 
 /** The first entry of `words` present in `normalized` as a whole word, or null. */
 function matchWholeWord(words, normalized, coursework) {
-  return words.find((word) => allowed(word, coursework) && new RegExp(`\\b${escapeRegExp(word)}\\b`, 'i').test(normalized)) || null;
+  // A single letter ("l", "w") followed by an apostrophe is a name, not the
+  // slang: "L’Aquila", "O’Brien".
+  return words.find((word) => allowed(word, coursework) &&
+    new RegExp(`${wordBefore}${escapeRegExp(word)}${word.length === 1 ? "(?![\\p{L}\\p{N}_'’])" : wordAfter}`, 'iu').test(normalized)) || null;
 }
 
 /** A banned word written exactly as it is on the list. */
 function findPlainWord(text, coursework) {
-  return matchWholeWord(BANNED_WORDS, text.replace(FATHER_TITLE, ' ').toLowerCase(), coursework);
+  return matchWholeWord(BANNED_WORDS, withoutTitles(text).toLowerCase(), coursework);
 }
 
 // Stars standing in for letters ("f*ck", "s**t", "p*ta", "g*go"): each
@@ -287,8 +310,9 @@ function findDisguisedWord(text, coursework) {
   // "!" between letters stands for i ("sh!t", "b!tch"). No regex
   // lookbehind anywhere in this file: Safari before iOS 16.4 can't parse
   // it, and one such pattern stops the whole module (and every page that
-  // imports it) from loading on those phones.
-  const lower = text.toLowerCase().replace(/([a-z])!(?=[a-z])/g, '$1i');
+  // imports it) from loading on those phones. "Fr" and "Ez" titles are
+  // taken out here too, as in findPlainWord.
+  const lower = withoutTitles(text).toLowerCase().replace(/([a-z])!(?=[a-z])/g, '$1i');
 
   const masked = findMaskedWord(lower, coursework);
   if (masked) return masked;

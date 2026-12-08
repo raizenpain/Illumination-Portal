@@ -13,9 +13,11 @@
 //    screen listing the certificates they earned, each one a link. The
 //    certificate pages (season-completion.js, completion.js) don't call
 //    it, so certificates can still be opened and downloaded. Teachers
-//    (ADMIN_EMAILS) are never affected, and neither are students who
-//    finished the portal and claimed their Legendary Artifact
-//    (legendaryForgeSeen): they keep full access, as their reward.
+//    (ADMIN_EMAILS) are never affected. Students who finished the portal
+//    and claimed their Legendary Artifact (legendaryForgeSeen) keep their
+//    dashboard, the Hall of Legends and their certificates, as their
+//    reward; every other page (seasons, puzzles, games) shows them a
+//    closed screen with a way back to the dashboard (Jornie, 2026-12-09).
 //
 // firestore.rules enforces the same close server-side (portalClosed() /
 // keepsPortalAfterClose()): after it, other students can save nothing
@@ -136,7 +138,7 @@ const CSS = `
 .pc-cert img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .pc-cert em { margin-left: auto; font-style: normal; font-size: 12px; color: #E9B85A; }
 .pc-btn, .pc-btn:hover {
-  display: block; width: 100%; margin: 0; cursor: pointer;
+  display: block; width: 100%; box-sizing: border-box; margin: 0; cursor: pointer; text-align: center; text-decoration: none;
   font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 15px; letter-spacing: 2px; text-transform: uppercase;
   color: #2A1A05; padding: 15px 20px; border-radius: 4px; border: 1px solid #FFE7A8;
   background: linear-gradient(180deg, #F6D98A 0%, #D9A441 50%, #A8731F 100%);
@@ -276,7 +278,7 @@ export function maybeShowClosurePoster() {
 
 // ---------- 2. the closed screen ----------
 
-function showClosedScreen(data) {
+function showClosedScreen(data, { legend = false } = {}) {
   injectStyles();
   document.querySelector('.pc-veil')?.remove();
   if (document.querySelector('.pc-closed')) return;
@@ -299,15 +301,26 @@ function showClosedScreen(data) {
         <h2 class="pc-heading" id="pcClosedHeading">The Portal Has Closed</h2>
         <p class="pc-date">${CLOSE_TEXT}<small>Philippine time</small></p>
         <div class="pc-divider"><i></i></div>
-        <p class="pc-text">The <strong>HCDC Illumination Portal</strong> has closed. Nothing more can be completed or earned. <strong>Thank you for walking this pilgrimage.</strong></p>
-        ${certHtml}
+        ${legend
+          ? '<p class="pc-text">The <strong>HCDC Illumination Portal</strong> has closed, and its seasons and games are now sealed. <strong>As a Legend, you keep your dashboard, the Hall of Legends and your certificates.</strong></p>'
+          : `<p class="pc-text">The <strong>HCDC Illumination Portal</strong> has closed. Nothing more can be completed or earned. <strong>Thank you for walking this pilgrimage.</strong></p>
+        ${certHtml}`}
       </div>
-      <div class="pc-foot"><button type="button" class="pc-btn" id="pcSignOut">Sign Out</button></div>
+      <div class="pc-foot">${legend ? '<a class="pc-btn" id="pcSignOut" href="dashboard.html">Back to My Dashboard</a>' : '<button type="button" class="pc-btn" id="pcSignOut">Sign Out</button>'}</div>
     </div>`;
   document.body.appendChild(overlay);
   document.documentElement.style.overflow = 'hidden';
+  // The page underneath can't be reached with Tab and Enter either.
+  const sealPage = () => {
+    for (const el of document.body.children) {
+      if (el !== overlay && !el.hasAttribute('inert')) { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
+    }
+  };
+  sealPage();
+  new MutationObserver(sealPage).observe(document.body, { childList: true });
+  overlay.querySelector('#pcSignOut').focus({ preventScroll: true });
 
-  overlay.querySelector('#pcSignOut').addEventListener('click', async () => {
+  if (!legend) overlay.querySelector('#pcSignOut').addEventListener('click', async () => {
     try { await signOut(auth); } catch (err) { /* still clear the local session below */ }
     try {
       localStorage.removeItem('studentEmail');
@@ -332,6 +345,7 @@ async function checkClosure(email) {
     veil = document.createElement('div');
     veil.className = 'pc-veil';
     document.body.appendChild(veil);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
   let data = null;
   try {
@@ -342,6 +356,9 @@ async function checkClosure(email) {
   }
   if (keepsPortalAfterClose(data)) {
     veil?.remove();
+    // Legends keep their dashboard (and certificates, which never come
+    // through here), but every season, puzzle and game is sealed.
+    if (!/(^|\/)dashboard\.html$/.test(location.pathname)) showClosedScreen(data, { legend: true });
     return;
   }
   showClosedScreen(data);

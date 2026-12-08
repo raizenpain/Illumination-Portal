@@ -95,6 +95,23 @@ service cloud.firestore {
       return data.get('legendaryForgeSeen', false) == true;
     }
 
+    // Even a Legend can't play on after the close (Jornie, 2026-12-09):
+    // they keep the dashboard, but the seasons, puzzles, reflections,
+    // side quests and vault games are sealed.
+    function playSealedAfterClose() {
+      return !portalClosed() ||
+             !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+               'completedNodes', 'nodeSubmissions', 'totalPieces',
+               'puzzle1', 'puzzle2', 'puzzle3', 'puzzle1Completed', 'puzzle2Completed', 'puzzle3Completed',
+               'puzzle2Unlocked', 'puzzle3Unlocked',
+               'puzzle3Reflection', 'puzzle3ReflectionSubmittedAt', 'semifinalReflection', 'semifinalReflectionSubmittedAt',
+               'finalReflection', 'finalReflectionSubmittedAt', 'apostleReflection', 'apostleReflectionSubmittedAt',
+               'midtermUnlocked', 'semifinalUnlocked', 'finalUnlocked', 'apostleUnlocked',
+               'sideQuests', 'vaultGames', 'vaultCapstoneGranted', 'vaultCapstoneKeyUsed', 'revisionRequests',
+               'legendaryCountdownStartedAt', 'legendaryKeyUsedAt', 'legendaryForgeStartedAt', 'legendaryForgeChain'
+             ]);
+    }
+
     // One Legendary Artifact per student (Jornie, 2026-11-27). Whenever a
     // write touches ownedArtifacts, it may hold at most one of the six
     // Legendaries (keep in sync with CRAFTING_CHAINS in artifacts.js).
@@ -400,6 +417,7 @@ service cloud.firestore {
                          waitsStartHonestly() &&
                          examAfterCountdown() &&
                          claimAfterForge() &&
+                         playSealedAfterClose() &&
                          evaluationRewardHonest() &&
                          // On cooldown: the record is frozen until it
                          // runs out or a teacher lifts it.

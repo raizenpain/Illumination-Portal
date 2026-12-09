@@ -95,11 +95,14 @@ service cloud.firestore {
       return data.get('legendaryForgeSeen', false) == true;
     }
 
-    // Even a Legend can't play on after the close (Jornie, 2026-12-09):
-    // they keep the dashboard, but the seasons, puzzles, reflections,
-    // side quests and vault games are sealed.
+    // A Legend can't play on (Jornie, 2026-12-09): from their claim, they
+    // keep the dashboard, but the seasons, puzzles, reflections, side
+    // quests and vault games are sealed -- except work their teacher sent
+    // back for revision, until the close. Nobody plays after the close.
     function playSealedAfterClose() {
-      return !portalClosed() ||
+      return (!portalClosed() &&
+              (!keepsPortalAfterClose(resource.data) ||
+               resource.data.get('revisionRequests', {}).values().hasAny([true]))) ||
              !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                'completedNodes', 'nodeSubmissions', 'totalPieces',
                'puzzle1', 'puzzle2', 'puzzle3', 'puzzle1Completed', 'puzzle2Completed', 'puzzle3Completed',

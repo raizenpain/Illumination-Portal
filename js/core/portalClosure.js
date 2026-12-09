@@ -18,6 +18,7 @@
 //    dashboard, the Hall of Legends and their certificates, as their
 //    reward; every other page (seasons, puzzles, games) shows them a
 //    closed screen with a way back to the dashboard (Jornie, 2026-12-09).
+//    From the moment they claim it, in fact, not only after the close.
 //
 // firestore.rules enforces the same close server-side (portalClosed() /
 // keepsPortalAfterClose()): after it, other students can save nothing
@@ -278,7 +279,7 @@ export function maybeShowClosurePoster() {
 
 // ---------- 2. the closed screen ----------
 
-function showClosedScreen(data, { legend = false } = {}) {
+function showClosedScreen(data, { legend = false, early = false } = {}) {
   injectStyles();
   document.querySelector('.pc-veil')?.remove();
   if (document.querySelector('.pc-closed')) return;
@@ -297,11 +298,13 @@ function showClosedScreen(data, { legend = false } = {}) {
       ${corners()}
       <div class="pc-scroll">
         <div class="pc-emblem">${hourglassSvg(true)}</div>
-        <p class="pc-kicker">✦ The Gate Is Sealed ✦</p>
-        <h2 class="pc-heading" id="pcClosedHeading">The Portal Has Closed</h2>
-        <p class="pc-date">${CLOSE_TEXT}<small>Philippine time</small></p>
+        <p class="pc-kicker">${early ? '✦ A Legend Forged ✦' : '✦ The Gate Is Sealed ✦'}</p>
+        <h2 class="pc-heading" id="pcClosedHeading">${early ? 'Your Pilgrimage Is Complete' : 'The Portal Has Closed'}</h2>
+        ${early ? '' : `<p class="pc-date">${CLOSE_TEXT}<small>Philippine time</small></p>`}
         <div class="pc-divider"><i></i></div>
-        ${legend
+        ${early
+          ? '<p class="pc-text">You have claimed your <strong>Legendary Artifact</strong>, so the seasons and games are now sealed for you. <strong>You keep your dashboard, the Hall of Legends and your certificates.</strong></p>'
+          : legend
           ? '<p class="pc-text">The <strong>HCDC Illumination Portal</strong> has closed, and its seasons and games are now sealed. <strong>As a Legend, you keep your dashboard, the Hall of Legends and your certificates.</strong></p>'
           : `<p class="pc-text">The <strong>HCDC Illumination Portal</strong> has closed. Nothing more can be completed or earned. <strong>Thank you for walking this pilgrimage.</strong></p>
         ${certHtml}`}
@@ -336,6 +339,15 @@ async function checkClosure(email) {
     // A page left open closes on the dot.
     const left = CLOSE_MS - now;
     if (left < 2147483647) setTimeout(() => checkClosure(email), left + 1000);
+    // Before the close too, a Legend can't play the puzzles, side quests or
+    // vault games any more (Jornie, 2026-12-09). The season and reflection
+    // pages seal themselves (seasonsSealed), keeping teacher revisions open.
+    if (!/(^|\/)(dashboard|season|reflection)\.html$/.test(location.pathname)) {
+      try {
+        const snap = await getDoc(doc(db, 'students', email));
+        if (keepsPortalAfterClose(snap.exists() ? snap.data() : null)) showClosedScreen(snap.data(), { legend: true, early: true });
+      } catch (err) { /* the database still refuses the saves */ }
+    }
     return;
   }
   // A dark veil while the record loads, so the page underneath is never usable.
